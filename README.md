@@ -9,6 +9,11 @@ QuickTools was built for a Samsung Galaxy A07 running Android 17, with
 
 ![QuickTools](docs/screenshot.png)
 
+## Download
+
+The latest APK is on the [Releases](https://github.com/Herbertbuilds/QuickTools/releases)
+page. The first build is a debug-signed APK for personal sideloading.
+
 ## Tiles
 
 The current state is shown as the tile subtitle. One UI only draws labels and
