@@ -23,13 +23,13 @@ page. The first build is a debug-signed APK for personal sideloading.
 
 The current state shows as the tile subtitle. One UI only draws labels and subtitles inside the tiles card, not in the round icon grid.
 
-| Tile | What a tap does |
-|---|---|
-| **Caffeine** | Pins the screen timeout to the maximum. Turning it off restores the timeout from before it was enabled. |
-| **Timeout** | Cycles 15 s → 30 s → 1 min → 2 min → 5 min → 10 min → 30 min. |
-| **Network** | Cycles 4G only → Prefer 4G → Prefer 3G (fixed order) and applies the mode to the chosen SIM: Data, SIM 1, SIM 2 or both. Set it up in the *Network tile* card. The subtitle shows mode and target, for example `Pref 4G · Data`. |
-| **Free RAM** | Runs `am kill-all`. The subtitle shows available MB, then `Cleared`. |
-| **Clear caches** | Runs `pm trim-caches`. The subtitle changes to `Cleared`. |
+| Tile | Shizuku | What a tap does |
+|---|---|---|
+| **Caffeine** | No | Pins the screen timeout to the maximum. Turning it off restores the timeout from before it was enabled. |
+| **Timeout** | No | Cycles 15 s → 30 s → 1 min → 2 min → 5 min → 10 min → 30 min. |
+| **Network** | Yes | Cycles 4G only → Prefer 4G → Prefer 3G (fixed order) and applies the mode to the chosen SIM: Data, SIM 1, SIM 2 or both. Set it up in the *Network tile* card. The subtitle shows mode and target, for example `Pref 4G · Data`. |
+| **Free RAM** | Yes | Runs `am kill-all`. The subtitle shows available MB, then `Cleared`. |
+| **Clear caches** | Yes | Runs `pm trim-caches`. The subtitle changes to `Cleared`. |
 
 > [!NOTE]
 > Apps that are currently running can keep their caches. Clear caches frees what the system is able to trim at that moment, not necessarily every app's cache directory.

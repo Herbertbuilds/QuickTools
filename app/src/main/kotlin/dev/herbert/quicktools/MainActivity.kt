@@ -160,26 +160,34 @@ class MainActivity : Activity() {
         val card = card()
         card.addView(sectionLabel("Try it"))
 
-        val caffeine = row("Caffeine", "Keep the screen awake", "Off") { testCaffeine() }
+        val caffeine = row("Caffeine", "Keep the screen awake · no Shizuku", "Off") {
+            testCaffeine()
+        }
         caffeineValue = caffeine.value
         card.addView(caffeine.view)
 
-        val timeout = row("Screen timeout", "Cycle to the next value", "1 min") { testTimeout() }
+        val timeout = row("Screen timeout", "Cycle to the next value · no Shizuku", "1 min") {
+            testTimeout()
+        }
         timeoutValue = timeout.value
         card.addView(timeout.view)
 
-        val network = row("Network mode", "Step through your picked modes", "Pref 4G") {
+        val network = row("Network mode", "Step through your picked modes · needs Shizuku", "Pref 4G") {
             testNetwork()
         }
         networkValue = network.value
         networkSubtitle = network.subtitle
         card.addView(network.view)
 
-        val ram = row("Free RAM", "Kill background processes", "0 MB free") { testRam() }
+        val ram = row("Free RAM", "Kill background processes · needs Shizuku", "0 MB free") {
+            testRam()
+        }
         ramValue = ram.value
         card.addView(ram.view)
 
-        val cache = row("Clear caches", "Trim caches of all apps", "Tap to clear") { testCache() }
+        val cache = row("Clear caches", "Trim caches of all apps · needs Shizuku", "Tap to clear") {
+            testCache()
+        }
         cacheValue = cache.value
         card.addView(cache.view)
 
@@ -382,7 +390,8 @@ class MainActivity : Activity() {
         networkValue.text = NetMode.fromStored(prefs.netMode).short
         val target = NetTarget.fromSlots(prefs.netSlots)
         networkSubtitle.text = "${target.label} · " +
-            NetMode.cycle(prefs.netCycle).joinToString(" → ") { it.short }
+            NetMode.cycle(prefs.netCycle).joinToString(" → ") { it.short } +
+            " · needs Shizuku"
         ramValue.text = "${DeviceActions.freeRamBytes(this) / 1_048_576} MB free"
         if (!cacheCleared) cacheValue.text = "Tap to clear"
         refreshChips()
