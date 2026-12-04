@@ -24,7 +24,6 @@ import dev.herbert.quicktools.core.NetTarget
 import dev.herbert.quicktools.core.NetworkControl
 import dev.herbert.quicktools.core.Prefs
 import dev.herbert.quicktools.core.ShizukuBridge
-import dev.herbert.quicktools.core.Timeouts
 import rikka.shizuku.Shizuku
 
 class MainActivity : Activity() {
@@ -32,7 +31,6 @@ class MainActivity : Activity() {
     private lateinit var shizukuValue: TextView
     private lateinit var settingsValue: TextView
     private lateinit var caffeineValue: TextView
-    private lateinit var timeoutValue: TextView
     private lateinit var networkValue: TextView
     private lateinit var networkSubtitle: TextView
     private lateinit var ramValue: TextView
@@ -93,7 +91,7 @@ class MainActivity : Activity() {
         })
 
         root.addView(TextView(this).apply {
-            text = "Five tiles for your quick settings"
+            text = "Four tiles for your quick settings"
             setTextColor(color(R.color.muted))
             textSize = 14f
             setPadding(0, dp(4), 0, dp(24))
@@ -139,7 +137,7 @@ class MainActivity : Activity() {
 
         val settings = row(
             title = "Modify system settings",
-            subtitle = "Needed by caffeine and timeout",
+            subtitle = "Needed by caffeine",
             trailing = "Checking",
         ) { grantWriteSettings() }
         settingsValue = settings.value
@@ -165,12 +163,6 @@ class MainActivity : Activity() {
         }
         caffeineValue = caffeine.value
         card.addView(caffeine.view)
-
-        val timeout = row("Screen timeout", "Cycle to the next value · no Shizuku", "1 min") {
-            testTimeout()
-        }
-        timeoutValue = timeout.value
-        card.addView(timeout.view)
 
         val network = row("Network mode", "Step through your picked modes · needs Shizuku", "Pref 4G") {
             testNetwork()
@@ -233,7 +225,7 @@ class MainActivity : Activity() {
         val card = card()
         card.addView(sectionLabel("Tiles"))
         card.addView(TextView(this).apply {
-            text = "Open the quick settings edit screen and add the five tiles. Once they sit in the tiles card, each one shows its state under the name."
+            text = "Open the quick settings edit screen and add the four tiles. Once they sit in the tiles card, each one shows its state under the name."
             setTextColor(color(R.color.muted))
             textSize = 14f
             setLineSpacing(dp(3).toFloat(), 1f)
@@ -386,7 +378,6 @@ class MainActivity : Activity() {
 
         val prefs = Prefs.get(this)
         caffeineValue.text = if (prefs.caffeineOn) "On" else "Off"
-        timeoutValue.text = Timeouts.label(DeviceActions.screenTimeout(this))
         networkValue.text = NetMode.fromStored(prefs.netMode).short
         val target = NetTarget.fromSlots(prefs.netSlots)
         networkSubtitle.text = "${target.label} · " +
@@ -492,21 +483,6 @@ class MainActivity : Activity() {
         val turnOn = !prefs.caffeineOn
         if (DeviceActions.setCaffeine(this, turnOn)) {
             show(if (turnOn) "Caffeine on — screen stays awake" else "Caffeine off — timeout restored")
-        } else {
-            show("Could not change the screen timeout")
-        }
-        refreshValues()
-    }
-
-    private fun testTimeout() {
-        if (!DeviceActions.canWriteSettings(this)) {
-            show("Allow “Modify system settings” first")
-            return
-        }
-        val next = Timeouts.next(DeviceActions.screenTimeout(this))
-        if (DeviceActions.setScreenTimeout(this, next)) {
-            Prefs.get(this).caffeineOn = false
-            show("Screen timeout: ${Timeouts.label(next)}")
         } else {
             show("Could not change the screen timeout")
         }

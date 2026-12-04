@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&height=180&color=0:00ff9c,100:0d1117&text=QuickTools&fontColor=0d1117&fontSize=48&fontAlign=50&fontAlignY=38&desc=Five%20Quick%20Settings%20tiles%20for%20Android.%20One%20tiny%20app.&descSize=16&descAlignY=60" width="100%" alt="QuickTools" />
+<img src="https://capsule-render.vercel.app/api?type=waving&height=180&color=0:00ff9c,100:0d1117&text=QuickTools&fontColor=0d1117&fontSize=48&fontAlign=50&fontAlignY=38&desc=Four%20Quick%20Settings%20tiles%20for%20Android.%20One%20tiny%20app.&descSize=16&descAlignY=60" width="100%" alt="QuickTools" />
 
 <div align="center">
 
@@ -10,7 +10,7 @@
 
 </div>
 
-Caffeine, screen timeout, network mode, free RAM and clear caches, all as Quick Settings tiles. Plain Kotlin, no Compose, no AndroidX. Built for a Samsung Galaxy A07 running Android 17, with [Shizuku](https://shizuku.rikka.app/) providing the privileged actions. **No root.**
+Caffeine, network mode, free RAM and clear caches, all as Quick Settings tiles. Plain Kotlin, no Compose, no AndroidX. Built for a Samsung Galaxy A07 running Android 17, with [Shizuku](https://shizuku.rikka.app/) providing the privileged actions. **No root.**
 
 ![QuickTools](docs/screenshot.png)
 
@@ -26,7 +26,6 @@ The current state shows as the tile subtitle. One UI only draws labels and subti
 | Tile | Shizuku | What a tap does |
 |---|---|---|
 | **Caffeine** | No | Pins the screen timeout to the maximum. Turning it off restores the timeout from before it was enabled. |
-| **Timeout** | No | Cycles 15 s → 30 s → 1 min → 2 min → 5 min → 10 min → 30 min. |
 | **Network** | Yes | Cycles 4G only → Prefer 4G → Prefer 3G (fixed order) and applies the mode to the chosen SIM: Data, SIM 1, SIM 2 or both. Set it up in the *Network tile* card. The subtitle shows mode and target, for example `Pref 4G · Data`. |
 | **Free RAM** | Yes | Runs `am kill-all`. The subtitle shows available MB, then `Cleared`. |
 | **Clear caches** | Yes | Runs `pm trim-caches`. The subtitle changes to `Cleared`. |
@@ -38,7 +37,7 @@ The current state shows as the tile subtitle. One UI only draws labels and subti
 
 - Android 8.0 (API 26) or newer. Tile subtitles need Android 10 or newer.
 - Shizuku, or a compatible fork, running on the device. Developed and tested with the Shevery fork (`com.hamondev.shevery`). Upstream Shizuku is also supported.
-- The **Modify system settings** permission, for the caffeine and timeout tiles.
+- The **Modify system settings** permission, for the caffeine tile.
 
 ## Setup
 
@@ -46,7 +45,7 @@ The current state shows as the tile subtitle. One UI only draws labels and subti
 2. Install QuickTools and open it.
 3. Grant **Modify system settings** from the permissions card.
 4. Grant Shizuku access. On Shevery with whitelist mode on, switch QuickTools to *Allowed* under *Manage apps*.
-5. Open the Quick Settings edit screen and add the five tiles.
+5. Open the Quick Settings edit screen and add the four tiles.
 
 ## How the privileged actions work
 
