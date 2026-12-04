@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var shizukuValue: TextView
     private lateinit var settingsValue: TextView
     private lateinit var caffeineValue: TextView
+    private lateinit var dozeValue: TextView
     private lateinit var networkValue: TextView
     private lateinit var networkSubtitle: TextView
     private lateinit var ramValue: TextView
@@ -41,6 +42,7 @@ class MainActivity : Activity() {
     private val targetChips = mutableMapOf<NetTarget, TextView>()
 
     private var cacheCleared = false
+    private var dozeChecked = false
 
     private val permissionListener =
         Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
@@ -91,7 +93,7 @@ class MainActivity : Activity() {
         })
 
         root.addView(TextView(this).apply {
-            text = "Four tiles for your quick settings"
+            text = "Five tiles for your quick settings"
             setTextColor(color(R.color.muted))
             textSize = 14f
             setPadding(0, dp(4), 0, dp(24))
@@ -129,7 +131,7 @@ class MainActivity : Activity() {
 
         val shizuku = row(
             title = "Shizuku",
-            subtitle = "Powers network, RAM and cache actions",
+            subtitle = "Powers Doze, network, RAM and cache actions",
             trailing = "Checking",
         ) { grantShizuku() }
         shizukuValue = shizuku.value
@@ -163,6 +165,12 @@ class MainActivity : Activity() {
         }
         caffeineValue = caffeine.value
         card.addView(caffeine.view)
+
+        val doze = row("Doze", "Keep the phone awake with the screen off · needs Shizuku", "…") {
+            testDoze()
+        }
+        dozeValue = doze.value
+        card.addView(doze.view)
 
         val network = row("Network mode", "Step through your picked modes · needs Shizuku", "Pref 4G") {
             testNetwork()
@@ -225,7 +233,7 @@ class MainActivity : Activity() {
         val card = card()
         card.addView(sectionLabel("Tiles"))
         card.addView(TextView(this).apply {
-            text = "Open the quick settings edit screen and add the four tiles. Once they sit in the tiles card, each one shows its state under the name."
+            text = "Open the quick settings edit screen and add the five tiles. Once they sit in the tiles card, each one shows its state under the name."
             setTextColor(color(R.color.muted))
             textSize = 14f
             setLineSpacing(dp(3).toFloat(), 1f)
@@ -384,8 +392,26 @@ class MainActivity : Activity() {
             NetMode.cycle(prefs.netCycle).joinToString(" → ") { it.short } +
             " · needs Shizuku"
         ramValue.text = "${DeviceActions.freeRamBytes(this) / 1_048_576} MB free"
+        refreshDoze()
         if (!cacheCleared) cacheValue.text = "Tap to clear"
         refreshChips()
+    }
+
+    /**
+     * Each state read is two Shizuku round trips, so only check when Shizuku is
+     * granted and once per app session; a tap keeps the value current.
+     */
+    private fun refreshDoze() {
+        if (dozeChecked) return
+        if (!ShizukuBridge.granted()) {
+            dozeValue.text = "Needs Shizuku"
+            return
+        }
+        dozeChecked = true
+        Thread {
+            val on = DeviceActions.dozeOn()
+            runOnUiThread { dozeValue.text = if (on) "On" else "Off" }
+        }.start()
     }
 
     private fun refreshChips() {
@@ -487,6 +513,27 @@ class MainActivity : Activity() {
             show("Could not change the screen timeout")
         }
         refreshValues()
+    }
+
+    private fun testDoze() {
+        if (!ShizukuBridge.granted()) {
+            show("Grant Shizuku access first")
+            return
+        }
+        show("Switching Doze…")
+        Thread {
+            val turningOn = !DeviceActions.dozeOn()
+            val error = DeviceActions.setDoze(turningOn)
+            runOnUiThread {
+                if (error == null) {
+                    dozeChecked = true
+                    dozeValue.text = if (turningOn) "On" else "Off"
+                    show(if (turningOn) "Doze on — phone stays awake" else "Doze off — phone sleeps normally")
+                } else {
+                    show("Doze failed: $error")
+                }
+            }
+        }.start()
     }
 
     private fun testNetwork() {
