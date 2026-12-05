@@ -45,6 +45,10 @@ abstract class BaseTile : TileService() {
         main.post { refresh() }
     }
 
+    protected fun onMain(block: () -> Unit) {
+        main.post(block)
+    }
+
     protected fun toast(message: String) {
         main.post {
             Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()

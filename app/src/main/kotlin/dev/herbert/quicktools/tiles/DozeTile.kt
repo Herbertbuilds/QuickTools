@@ -21,11 +21,18 @@ class DozeTile : BaseTile() {
             openApp()
             return
         }
+        // The state read works from a background thread, but the write has to
+        // run on the main thread: Shizuku's request sender rejects a null looper.
         Thread {
-            val error = DeviceActions.setDoze(!DeviceActions.dozeOn())
-            if (error != null) {
-                toast("Doze failed: $error")
-            }
+            val on = DeviceActions.dozeOn()
+            onMain { switchDoze(on) }
+        }.start()
+    }
+
+    private fun switchDoze(on: Boolean) {
+        Thread {
+            val error = DeviceActions.setDoze(!on)
+            if (error != null) toast("Doze failed: $error")
             refreshOnMain()
         }.start()
     }

@@ -52,7 +52,7 @@ The current state shows as the tile subtitle. One UI only draws labels and subti
 
 | Action | Command |
 |---|---|
-| Doze | `cmd deviceidle disable all`, then `cmd deviceidle enable deep` / `enable light` for back on |
+| Doze | `cmd deviceidle disable deep`, then `cmd deviceidle enable deep` / `enable light` for back on |
 | Network | `cmd phone set-allowed-network-types-for-users -s <slot> <mask>` |
 | RAM | `am kill-all` |
 | Caches | `pm trim-caches 999999999999` |
