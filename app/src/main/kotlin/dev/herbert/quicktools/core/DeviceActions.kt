@@ -48,34 +48,4 @@ object DeviceActions {
     fun killBackground(): ShellResult = ShizukuBridge.shell("am kill-all")
 
     fun trimCaches(): ShellResult = ShizukuBridge.shell("pm trim-caches 999999999999")
-
-    /**
-     * Doze is on while deep idle is enabled; that level is the one that stops
-     * background work. Light idle is only used to restore the factory state.
-     */
-    fun dozeOn(): Boolean =
-        ShizukuBridge.shell("cmd deviceidle enabled deep").output == "1"
-
-    /**
-     * Turns deep Doze off, or both idle levels back on.
-     *
-     * Deep idle is the level that stops background work, so that is the only
-     * one switched off; turning it on also restores light idle, which costs
-     * nothing and leaves the phone in its factory state. Returns null on
-     * success or a short error.
-     */
-    fun setDoze(on: Boolean): String? {
-        val commands = if (on) {
-            listOf("cmd deviceidle enable deep", "cmd deviceidle enable light")
-        } else {
-            listOf("cmd deviceidle disable deep")
-        }
-        for (command in commands) {
-            val result = ShizukuBridge.shell(command)
-            if (!result.ok) {
-                return result.output.ifBlank { "exit ${result.exitCode}" }
-            }
-        }
-        return null
-    }
 }
