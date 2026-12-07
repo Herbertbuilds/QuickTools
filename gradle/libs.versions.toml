@@ -1,0 +1,8 @@
+[versions]
+shizuku = "13.1.5"
+junit = "4.13.2"
+
+[libraries]
+shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
+shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
