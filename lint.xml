@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+      Adaptive icons live in mipmap-anydpi so they apply to every density.
+      Lint wants mipmap-anydpi-v26 because minSdk is 30, but the unqualified
+      folder produces ic_launcher, which is the name the manifest needs.
+    -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="app/src/main/res/mipmap-anydpi" />
+    </issue>
+</lint>

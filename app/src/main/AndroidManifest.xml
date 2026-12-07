@@ -12,6 +12,8 @@
 
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
@@ -36,7 +38,7 @@
 
         <service
             android:name=".tiles.CaffeineTile"
-            android:label="Caffeine"
+            android:label="@string/tile_caffeine"
             android:icon="@drawable/ic_caffeine"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
@@ -47,7 +49,7 @@
 
         <service
             android:name=".tiles.NetworkTile"
-            android:label="Network mode"
+            android:label="@string/tile_network"
             android:icon="@drawable/ic_network"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
@@ -58,7 +60,7 @@
 
         <service
             android:name=".tiles.RamTile"
-            android:label="Free RAM"
+            android:label="@string/tile_ram"
             android:icon="@drawable/ic_ram"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
@@ -69,7 +71,7 @@
 
         <service
             android:name=".tiles.CacheTile"
-            android:label="Clear caches"
+            android:label="@string/tile_cache"
             android:icon="@drawable/ic_cache"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">

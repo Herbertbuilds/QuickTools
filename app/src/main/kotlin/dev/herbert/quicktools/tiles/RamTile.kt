@@ -1,31 +1,30 @@
 package dev.herbert.quicktools.tiles
 
 import dev.herbert.quicktools.core.DeviceActions
-import dev.herbert.quicktools.core.ShizukuBridge
+import dev.herbert.quicktools.core.TileActions
 
 class RamTile : BaseTile() {
     override fun refresh() {
-        val freeMb = DeviceActions.freeRamBytes(this) / 1_048_576
+        val freeMb = DeviceActions.freeRamBytes(this) / MEGABYTE
         render("Free RAM", "$freeMb MB free", false)
     }
 
     override fun onTileClick() {
-        if (!ShizukuBridge.granted()) {
-            toast("Grant Shizuku access in QuickTools")
-            openApp()
-            return
-        }
-        Thread {
-            val before = DeviceActions.freeRamBytes(this)
-            val result = DeviceActions.killBackground()
-            val after = DeviceActions.freeRamBytes(this)
-            if (result.ok) {
-                val freed = (after - before).coerceAtLeast(0) / 1_048_576
-                toast("Freed $freed MB")
-                renderOnMain("Free RAM", "Cleared", false)
-            } else {
-                toast("Clear RAM failed: ${result.output}")
+        if (!requireShizuku()) return
+        val started = TileActions.freeRam(this) { result, freedMb ->
+            when (result) {
+                is TileActions.Result.Done -> {
+                    toast("Freed $freedMb MB")
+                    // Re-read rather than claim "Cleared": the number is what is true now.
+                    refreshOnMain()
+                }
+                is TileActions.Result.Failed -> toast("Clear RAM failed: ${result.message}")
             }
-        }.start()
+        }
+        if (started) renderWorkingOnMain()
+    }
+
+    private companion object {
+        const val MEGABYTE = 1_048_576L
     }
 }

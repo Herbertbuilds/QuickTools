@@ -1,5 +1,7 @@
 package dev.herbert.quicktools.core
 
+import android.telephony.TelephonyManager
+
 /**
  * The three modes the tile can cycle through, in tap order.
  *
@@ -26,6 +28,13 @@ enum class NetMode(val title: String, val short: String, val mask: Long, val for
         forced = true,
     );
 
+    /**
+     * The tile is active whenever it holds a chosen mode, which is always:
+     * highlighting only "forced" modes read as "broken" for the default mode.
+     */
+    val isActive: Boolean
+        get() = true
+
     /** Next mode in [cycle], wrapping around; the first one when this is not in it. */
     fun nextIn(cycle: List<NetMode>): NetMode {
         if (cycle.isEmpty()) return this
@@ -39,5 +48,48 @@ enum class NetMode(val title: String, val short: String, val mask: Long, val for
         /** Selected cycle modes in enum order; an empty selection means all three. */
         fun cycle(stored: Set<Int>): List<NetMode> =
             entries.filter { it.ordinal in stored }.ifEmpty { entries }
+
+        /**
+         * Best guess at the mode a working radio is in, from the network type it
+         * currently reports: LTE means 4G was forced, a 3G or 2G hit means the
+         * radio fell back to a lower technology.
+         *
+         * Null when nothing can be told (idle radio, no service, NR), and callers
+         * fall back to the mode the tile last applied.
+         */
+        fun fromNetworkType(activeType: Int, isReady: Boolean): NetMode? {
+            if (!isReady) return null
+            return when (activeType) {
+                TelephonyManager.NETWORK_TYPE_LTE,
+                TelephonyManager.NETWORK_TYPE_IWLAN,
+                -> FOUR_G_ONLY
+
+                TelephonyManager.NETWORK_TYPE_UMTS,
+                TelephonyManager.NETWORK_TYPE_HSPA,
+                TelephonyManager.NETWORK_TYPE_HSDPA,
+                TelephonyManager.NETWORK_TYPE_HSUPA,
+                TelephonyManager.NETWORK_TYPE_HSPAP,
+                TelephonyManager.NETWORK_TYPE_GPRS,
+                TelephonyManager.NETWORK_TYPE_EDGE,
+                // 2.5G and CDMA family. These constants are deprecated (their
+                // values are frozen) but a phone that reports them on the
+                // 3G-only mask has still fallen back, which is what we want.
+                @Suppress("DEPRECATION")
+                TelephonyManager.NETWORK_TYPE_CDMA,
+                @Suppress("DEPRECATION")
+                TelephonyManager.NETWORK_TYPE_1xRTT,
+                @Suppress("DEPRECATION")
+                TelephonyManager.NETWORK_TYPE_IDEN,
+                @Suppress("DEPRECATION")
+                TelephonyManager.NETWORK_TYPE_EVDO_0,
+                @Suppress("DEPRECATION")
+                TelephonyManager.NETWORK_TYPE_EVDO_A,
+                @Suppress("DEPRECATION")
+                TelephonyManager.NETWORK_TYPE_EVDO_B,
+                -> PREF_3G
+
+                else -> null
+            }
+        }
     }
 }

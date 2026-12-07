@@ -1,7 +1,6 @@
 package dev.herbert.quicktools.tiles
 
-import dev.herbert.quicktools.core.DeviceActions
-import dev.herbert.quicktools.core.ShizukuBridge
+import dev.herbert.quicktools.core.TileActions
 
 class CacheTile : BaseTile() {
     override fun refresh() {
@@ -9,19 +8,17 @@ class CacheTile : BaseTile() {
     }
 
     override fun onTileClick() {
-        if (!ShizukuBridge.granted()) {
-            toast("Grant Shizuku access in QuickTools")
-            openApp()
-            return
-        }
-        Thread {
-            val result = DeviceActions.trimCaches()
-            if (result.ok) {
-                toast("App caches cleared")
-                renderOnMain("Clear caches", "Cleared", false)
-            } else {
-                toast("Failed: ${result.output}")
+        if (!requireShizuku()) return
+        val started = TileActions.trimCaches(this) { result ->
+            when (result) {
+                is TileActions.Result.Done -> {
+                    toast("App caches cleared")
+                    // "Trimmed", not "Cleared": running apps keep their caches.
+                    renderOnMain("Clear caches", "Trimmed", false)
+                }
+                is TileActions.Result.Failed -> toast("Failed: ${result.message}")
             }
-        }.start()
+        }
+        if (started) renderWorkingOnMain()
     }
 }

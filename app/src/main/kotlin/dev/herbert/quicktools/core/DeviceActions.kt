@@ -3,9 +3,10 @@ package dev.herbert.quicktools.core
 import android.app.ActivityManager
 import android.content.Context
 import android.provider.Settings
+import android.util.Log
 
 object DeviceActions {
-    const val MAX_TIMEOUT = Int.MAX_VALUE
+    private const val TAG = "QuickTools"
 
     fun canWriteSettings(context: Context): Boolean = Settings.System.canWrite(context)
 
@@ -13,29 +14,20 @@ object DeviceActions {
         Settings.System.getInt(
             context.contentResolver,
             Settings.System.SCREEN_OFF_TIMEOUT,
-            60_000,
+            Caffeine.DEFAULT_TIMEOUT_MS,
         )
 
     fun setScreenTimeout(context: Context, ms: Int): Boolean = try {
         Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, ms)
-        true
     } catch (t: Throwable) {
+        Log.w(TAG, "Could not write screen timeout", t)
         false
     }
 
-    /** Caffeine holds the screen on by pinning the system timeout to its maximum. */
+    /** Caffeine holds the screen on by pinning the system timeout; see [Caffeine]. */
     fun setCaffeine(context: Context, on: Boolean): Boolean {
-        val prefs = Prefs.get(context)
-        if (on) {
-            val previous = screenTimeout(context)
-            if (!setScreenTimeout(context, MAX_TIMEOUT)) return false
-            prefs.savedTimeout = previous
-            prefs.caffeineOn = true
-        } else {
-            if (!setScreenTimeout(context, prefs.savedTimeout)) return false
-            prefs.caffeineOn = false
-        }
-        return true
+        val settings = Caffeine.settings(context)
+        return if (on) Caffeine.enable(settings) else Caffeine.disable(settings)
     }
 
     fun freeRamBytes(context: Context): Long {

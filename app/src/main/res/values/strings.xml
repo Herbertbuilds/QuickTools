@@ -1,4 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">QuickTools</string>
+
+    <string name="tagline">Four tiles for your quick settings</string>
+
+    <string name="section_permissions">Permissions</string>
+    <string name="section_try">Try it</string>
+    <string name="section_network">Network tile</string>
+    <string name="section_tiles">Tiles</string>
+
+    <string name="shizuku_title">Shizuku</string>
+    <string name="shizuku_subtitle">Powers network, RAM and cache actions</string>
+    <string name="settings_title">Modify system settings</string>
+    <string name="settings_subtitle">Needed by caffeine</string>
+    <string name="open_shizuku_title">Open Shizuku</string>
+    <string name="open_shizuku_subtitle">Grant or revoke access</string>
+
+    <string name="action_caffeine_title">Caffeine</string>
+    <string name="action_caffeine_subtitle">Keep the screen awake · no Shizuku</string>
+    <string name="action_network_title">Network mode</string>
+    <string name="action_network_subtitle">Step through your picked modes · needs Shizuku</string>
+    <string name="action_ram_title">Free RAM</string>
+    <string name="action_ram_subtitle">Kill background processes · needs Shizuku</string>
+    <string name="action_cache_title">Clear caches</string>
+    <string name="action_cache_subtitle">Trim caches of all apps · needs Shizuku</string>
+
+    <string name="network_cycle_caption">Keep the modes the tile steps through. Tap one to remove it.</string>
+    <string name="network_target_caption">Applies to</string>
+    <string name="tiles_hint">Open the quick settings edit screen and add the four tiles. Once they sit in the tiles card, each one shows its state under the name.</string>
+
+    <string name="state_checking">Checking</string>
+    <string name="state_granted">Granted</string>
+    <string name="state_not_granted">Not granted</string>
+    <string name="state_not_running">Not running</string>
+    <string name="state_allowed">Allowed</string>
+    <string name="state_not_allowed">Not allowed</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="state_tap_to_clear">Tap to clear</string>
+    <string name="state_trimmed">Trimmed</string>
+    <string name="state_working">Working…</string>
+    <string name="state_free_mb">%1$d MB free</string>
+    <string name="state_network_detail">%1$s · %2$s · needs Shizuku</string>
+    <string name="state_chevron">›</string>
+
+    <string name="msg_start_shizuku">Start Shizuku first</string>
+    <string name="msg_shizuku_already_granted">Shizuku access is already granted</string>
+    <string name="msg_shizuku_request_failed">Could not request Shizuku permission</string>
+    <string name="msg_shizuku_granted">Shizuku access granted</string>
+    <string name="msg_shizuku_denied">Shizuku access denied</string>
+    <string name="msg_grant_shizuku">Grant Shizuku access first</string>
+    <string name="msg_shizuku_not_installed">Shizuku is not installed</string>
+    <string name="msg_allow_settings">Allow “Modify system settings” first</string>
+    <string name="msg_caffeine_on">Caffeine on — screen stays awake</string>
+    <string name="msg_caffeine_off">Caffeine off — timeout restored</string>
+    <string name="msg_keep_one_mode">Keep at least one network mode</string>
+    <string name="msg_mode_added">%1$s added to the cycle</string>
+    <string name="msg_mode_removed">%1$s removed from the cycle</string>
+    <string name="msg_target_changed">Network tile now applies to %1$s</string>
+    <string name="msg_network_switching">Switching %1$s to %2$s…</string>
+    <string name="msg_network_applied">%1$s: %2$s</string>
+    <string name="msg_network_failed">Network failed: %1$s</string>
+    <string name="msg_ram_freed">Freed %1$d MB</string>
+    <string name="msg_ram_failed">Clear RAM failed: %1$s</string>
+    <string name="msg_cache_cleared">App caches cleared</string>
+    <string name="msg_cache_failed">Clear caches failed: %1$s</string>
+
+    <string name="tile_caffeine">Caffeine</string>
+    <string name="tile_network">Network mode</string>
+    <string name="tile_ram">Free RAM</string>
+    <string name="tile_cache">Clear caches</string>
 </resources>

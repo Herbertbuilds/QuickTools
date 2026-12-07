@@ -2,6 +2,7 @@ package dev.herbert.quicktools.tiles
 
 import dev.herbert.quicktools.core.DeviceActions
 import dev.herbert.quicktools.core.Prefs
+import dev.herbert.quicktools.core.TileActions
 
 class CaffeineTile : BaseTile() {
     override fun refresh() {
@@ -15,12 +16,11 @@ class CaffeineTile : BaseTile() {
             openApp()
             return
         }
-        val prefs = Prefs.get(this)
-        if (DeviceActions.setCaffeine(this, !prefs.caffeineOn)) {
-            refresh()
-        } else {
-            toast("Could not change the screen timeout")
-            openApp()
+        TileActions.toggleCaffeine(this) { result, on ->
+            when (result) {
+                is TileActions.Result.Done -> renderOnMain("Caffeine", if (on) "On" else "Off", on)
+                is TileActions.Result.Failed -> toast(result.message)
+            }
         }
     }
 }

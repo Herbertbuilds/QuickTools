@@ -10,6 +10,8 @@ import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -21,10 +23,13 @@ import android.widget.Toast
 import dev.herbert.quicktools.core.DeviceActions
 import dev.herbert.quicktools.core.NetMode
 import dev.herbert.quicktools.core.NetTarget
-import dev.herbert.quicktools.core.NetworkControl
 import dev.herbert.quicktools.core.Prefs
 import dev.herbert.quicktools.core.ShizukuBridge
+import dev.herbert.quicktools.core.TileActions
+import dev.herbert.quicktools.core.Tiles
 import rikka.shizuku.Shizuku
+import java.util.Locale
+import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
 
@@ -40,8 +45,6 @@ class MainActivity : Activity() {
     private val modeChips = mutableMapOf<NetMode, TextView>()
     private val targetChips = mutableMapOf<NetTarget, TextView>()
 
-    private var cacheCleared = false
-
     private val permissionListener =
         Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
             if (requestCode == ShizukuBridge.PERMISSION_REQUEST_CODE) {
@@ -49,9 +52,9 @@ class MainActivity : Activity() {
                     refreshValues()
                     show(
                         if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                            "Shizuku access granted"
+                            getString(R.string.msg_shizuku_granted)
                         } else {
-                            "Shizuku access denied"
+                            getString(R.string.msg_shizuku_denied)
                         },
                     )
                 }
@@ -84,14 +87,14 @@ class MainActivity : Activity() {
         }
 
         root.addView(TextView(this).apply {
-            text = "QuickTools"
+            text = getString(R.string.app_name)
             setTextColor(color(R.color.text))
             textSize = 30f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         })
 
         root.addView(TextView(this).apply {
-            text = "Four tiles for your quick settings"
+            text = getString(R.string.tagline)
             setTextColor(color(R.color.muted))
             textSize = 14f
             setPadding(0, dp(4), 0, dp(24))
@@ -106,6 +109,8 @@ class MainActivity : Activity() {
             setTextColor(color(R.color.accent))
             textSize = 13f
             setPadding(dp(4), dp(12), dp(4), 0)
+            // Announced by TalkBack when an action reports back.
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         root.addView(messageView)
 
@@ -125,29 +130,31 @@ class MainActivity : Activity() {
 
     private fun permissionsCard(): LinearLayout {
         val card = card()
-        card.addView(sectionLabel("Permissions"))
+        card.addView(sectionLabel(R.string.section_permissions))
 
         val shizuku = row(
-            title = "Shizuku",
-            subtitle = "Powers network, RAM and cache actions",
-            trailing = "Checking",
+            title = getString(R.string.shizuku_title),
+            subtitle = getString(R.string.shizuku_subtitle),
+            trailing = getString(R.string.state_checking),
+            liveState = true,
         ) { grantShizuku() }
         shizukuValue = shizuku.value
         card.addView(shizuku.view)
 
         val settings = row(
-            title = "Modify system settings",
-            subtitle = "Needed by caffeine",
-            trailing = "Checking",
+            title = getString(R.string.settings_title),
+            subtitle = getString(R.string.settings_subtitle),
+            trailing = getString(R.string.state_checking),
+            liveState = true,
         ) { grantWriteSettings() }
         settingsValue = settings.value
         card.addView(settings.view)
 
         card.addView(
             row(
-                title = "Open Shizuku",
-                subtitle = "Grant or revoke access",
-                trailing = "›",
+                title = getString(R.string.open_shizuku_title),
+                subtitle = getString(R.string.open_shizuku_subtitle),
+                trailing = getString(R.string.state_chevron),
             ) { openShizuku() }.view,
         )
 
@@ -156,30 +163,42 @@ class MainActivity : Activity() {
 
     private fun actionsCard(): LinearLayout {
         val card = card()
-        card.addView(sectionLabel("Try it"))
+        card.addView(sectionLabel(R.string.section_try))
 
-        val caffeine = row("Caffeine", "Keep the screen awake · no Shizuku", "Off") {
-            testCaffeine()
-        }
+        val caffeine = row(
+            getString(R.string.action_caffeine_title),
+            getString(R.string.action_caffeine_subtitle),
+            getString(R.string.state_off),
+            liveState = true,
+        ) { testCaffeine() }
         caffeineValue = caffeine.value
         card.addView(caffeine.view)
 
-        val network = row("Network mode", "Step through your picked modes · needs Shizuku", "Pref 4G") {
-            testNetwork()
-        }
+        val network = row(
+            getString(R.string.action_network_title),
+            getString(R.string.action_network_subtitle),
+            getString(R.string.state_working),
+            liveState = true,
+        ) { testNetwork() }
         networkValue = network.value
         networkSubtitle = network.subtitle
         card.addView(network.view)
 
-        val ram = row("Free RAM", "Kill background processes · needs Shizuku", "0 MB free") {
-            testRam()
-        }
+        val ram = row(
+            getString(R.string.action_ram_title),
+            getString(R.string.action_ram_subtitle),
+            getString(R.string.state_free_mb, 0),
+            liveState = true,
+        ) { testRam() }
         ramValue = ram.value
         card.addView(ram.view)
 
-        val cache = row("Clear caches", "Trim caches of all apps · needs Shizuku", "Tap to clear") {
-            testCache()
-        }
+        val cache = row(
+            getString(R.string.action_cache_title),
+            getString(R.string.action_cache_subtitle),
+            getString(R.string.state_tap_to_clear),
+            liveState = true,
+        ) { testCache() }
         cacheValue = cache.value
         card.addView(cache.view)
 
@@ -188,8 +207,8 @@ class MainActivity : Activity() {
 
     private fun networkCard(): LinearLayout {
         val card = card()
-        card.addView(sectionLabel("Network tile"))
-        card.addView(caption("Keep the modes the tile steps through. Tap one to remove it."))
+        card.addView(sectionLabel(R.string.section_network))
+        card.addView(caption(getString(R.string.network_cycle_caption)))
 
         val modeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -204,7 +223,7 @@ class MainActivity : Activity() {
         }
         card.addView(modeRow)
 
-        card.addView(caption("Applies to"))
+        card.addView(caption(getString(R.string.network_target_caption)))
         val targetRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(8), 0, dp(8), dp(10))
@@ -223,9 +242,9 @@ class MainActivity : Activity() {
 
     private fun hintCard(): LinearLayout {
         val card = card()
-        card.addView(sectionLabel("Tiles"))
+        card.addView(sectionLabel(R.string.section_tiles))
         card.addView(TextView(this).apply {
-            text = "Open the quick settings edit screen and add the four tiles. Once they sit in the tiles card, each one shows its state under the name."
+            text = getString(R.string.tiles_hint)
             setTextColor(color(R.color.muted))
             textSize = 14f
             setLineSpacing(dp(3).toFloat(), 1f)
@@ -236,7 +255,26 @@ class MainActivity : Activity() {
 
     private class RowView(val view: View, val value: TextView, val subtitle: TextView)
 
-    private fun row(title: String, subtitle: String, trailing: String, onClick: () -> Unit): RowView {
+    private abstract class SimpleTextWatcher : TextWatcher {
+        abstract fun after(s: CharSequence)
+
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+        override fun afterTextChanged(s: Editable) = after(s)
+    }
+
+    /** The whole row is one TalkBack stop that reads the title, then the live state. */
+    private fun RowView.describe(title: String) {
+        view.contentDescription = "$title. ${subtitle.text}. ${value.text}"
+    }
+
+    private fun row(
+        title: String,
+        subtitle: String,
+        trailing: String,
+        liveState: Boolean = false,
+        onClick: () -> Unit,
+    ): RowView {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -276,7 +314,23 @@ class MainActivity : Activity() {
         }
         container.addView(value)
 
-        return RowView(container, value, subtitleView)
+        val rowView = RowView(container, value, subtitleView)
+        // The whole row is one TalkBack stop that reads the row, then its state.
+        if (liveState) {
+            value.addTextChangedListener(object : SimpleTextWatcher() {
+                override fun after(s: CharSequence) {
+                    rowView.describe(title)
+                }
+            })
+            subtitleView.addTextChangedListener(object : SimpleTextWatcher() {
+                override fun after(s: CharSequence) {
+                    rowView.describe(title)
+                }
+            })
+        }
+        rowView.describe(title)
+
+        return rowView
     }
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
@@ -294,8 +348,8 @@ class MainActivity : Activity() {
         ViewGroup.LayoutParams.WRAP_CONTENT,
     ).apply { bottomMargin = dp(14) }
 
-    private fun sectionLabel(text: String) = TextView(this).apply {
-        this.text = text.uppercase()
+    private fun sectionLabel(resId: Int) = TextView(this).apply {
+        text = getString(resId).uppercase(Locale.getDefault())
         setTextColor(color(R.color.muted))
         textSize = 12f
         letterSpacing = 0.1f
@@ -330,7 +384,8 @@ class MainActivity : Activity() {
         textSize = 13f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         gravity = Gravity.CENTER
-        setPadding(dp(4), dp(9), dp(4), dp(9))
+        // Vertical padding reaches the 48 dp touch target the guidelines ask for.
+        setPadding(dp(4), dp(15), dp(4), dp(15))
         background = chipBackground(false)
         isClickable = true
         isFocusable = true
@@ -357,11 +412,13 @@ class MainActivity : Activity() {
     private fun refreshValues() {
         val running = ShizukuBridge.running()
         val granted = running && ShizukuBridge.granted()
-        shizukuValue.text = when {
-            granted -> "Granted"
-            running -> "Not granted"
-            else -> "Not running"
-        }
+        shizukuValue.text = getString(
+            when {
+                granted -> R.string.state_granted
+                running -> R.string.state_not_granted
+                else -> R.string.state_not_running
+            },
+        )
         shizukuValue.setTextColor(
             color(
                 when {
@@ -373,18 +430,21 @@ class MainActivity : Activity() {
         )
 
         val canWrite = DeviceActions.canWriteSettings(this)
-        settingsValue.text = if (canWrite) "Allowed" else "Not allowed"
+        settingsValue.text =
+            getString(if (canWrite) R.string.state_allowed else R.string.state_not_allowed)
         settingsValue.setTextColor(color(if (canWrite) R.color.ok else R.color.warn))
 
         val prefs = Prefs.get(this)
-        caffeineValue.text = if (prefs.caffeineOn) "On" else "Off"
+        caffeineValue.text = getString(if (prefs.caffeineOn) R.string.state_on else R.string.state_off)
         networkValue.text = NetMode.fromStored(prefs.netMode).short
         val target = NetTarget.fromSlots(prefs.netSlots)
-        networkSubtitle.text = "${target.label} · " +
-            NetMode.cycle(prefs.netCycle).joinToString(" → ") { it.short } +
-            " · needs Shizuku"
-        ramValue.text = "${DeviceActions.freeRamBytes(this) / 1_048_576} MB free"
-        if (!cacheCleared) cacheValue.text = "Tap to clear"
+        networkSubtitle.text = getString(
+            R.string.state_network_detail,
+            target.label,
+            NetMode.cycle(prefs.netCycle).joinToString(" → ") { it.short },
+        )
+        ramValue.text =
+            getString(R.string.state_free_mb, (DeviceActions.freeRamBytes(this) / MEGABYTE).toInt())
         refreshChips()
     }
 
@@ -398,6 +458,7 @@ class MainActivity : Activity() {
     private fun styleChip(chip: TextView, selected: Boolean) {
         chip.background = chipBackground(selected)
         chip.setTextColor(color(if (selected) R.color.accent else R.color.muted))
+        chip.isSelected = selected
     }
 
     private fun toggleMode(mode: NetMode) {
@@ -405,17 +466,17 @@ class MainActivity : Activity() {
         val current = prefs.netCycle
         val next = if (mode.ordinal in current) current - mode.ordinal else current + mode.ordinal
         if (next.isEmpty()) {
-            show("Keep at least one network mode")
+            show(getString(R.string.msg_keep_one_mode))
             return
         }
         prefs.netCycle = next
         refreshValues()
+        Tiles.refreshAll(this)
         show(
-            if (mode.ordinal in next) {
-                "${mode.title} added to the cycle"
-            } else {
-                "${mode.title} removed from the cycle"
-            },
+            getString(
+                if (mode.ordinal in next) R.string.msg_mode_added else R.string.msg_mode_removed,
+                mode.title,
+            ),
         )
     }
 
@@ -424,7 +485,8 @@ class MainActivity : Activity() {
         if (prefs.netSlots == target.storedSlots) return
         prefs.netSlots = target.storedSlots
         refreshValues()
-        show("Network tile now applies to ${target.description}")
+        Tiles.refreshAll(this)
+        show(getString(R.string.msg_target_changed, target.description))
     }
 
     private fun show(message: String) {
@@ -435,15 +497,15 @@ class MainActivity : Activity() {
 
     private fun grantShizuku() {
         if (!ShizukuBridge.running()) {
-            show("Start Shizuku first")
+            show(getString(R.string.msg_start_shizuku))
             return
         }
         if (ShizukuBridge.granted()) {
-            show("Shizuku access is already granted")
+            show(getString(R.string.msg_shizuku_already_granted))
             return
         }
         if (!ShizukuBridge.requestPermission()) {
-            show("Could not request Shizuku permission")
+            show(getString(R.string.msg_shizuku_request_failed))
         }
     }
 
@@ -466,7 +528,7 @@ class MainActivity : Activity() {
             packageManager.getLaunchIntentForPackage(it)
         }
         if (intent == null) {
-            Toast.makeText(this, "Shizuku is not installed", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.msg_shizuku_not_installed, Toast.LENGTH_SHORT).show()
         } else {
             startActivity(intent)
         }
@@ -476,84 +538,94 @@ class MainActivity : Activity() {
 
     private fun testCaffeine() {
         if (!DeviceActions.canWriteSettings(this)) {
-            show("Allow “Modify system settings” first")
+            show(getString(R.string.msg_allow_settings))
             return
         }
-        val prefs = Prefs.get(this)
-        val turnOn = !prefs.caffeineOn
-        if (DeviceActions.setCaffeine(this, turnOn)) {
-            show(if (turnOn) "Caffeine on — screen stays awake" else "Caffeine off — timeout restored")
-        } else {
-            show("Could not change the screen timeout")
+        TileActions.toggleCaffeine(this) { result, on ->
+            show(
+                when (result) {
+                    is TileActions.Result.Done -> getString(
+                        if (on) R.string.msg_caffeine_on else R.string.msg_caffeine_off,
+                    )
+                    is TileActions.Result.Failed -> result.message
+                },
+            )
+            refreshValues()
+            Tiles.refreshAll(this)
         }
-        refreshValues()
     }
 
     private fun testNetwork() {
         if (!ShizukuBridge.granted()) {
-            show("Grant Shizuku access first")
+            show(getString(R.string.msg_grant_shizuku))
             return
         }
         val prefs = Prefs.get(this)
-        val next = NetMode.fromStored(prefs.netMode).nextIn(NetMode.cycle(prefs.netCycle))
         val target = NetTarget.fromSlots(prefs.netSlots)
-        show("Switching ${target.description} to ${next.title}…")
-        Thread {
-            val error = NetworkControl.apply(next, target)
-            runOnUiThread {
-                if (error == null) {
-                    prefs.netMode = next.ordinal
-                    show("${target.label}: ${next.title}")
+        val next = NetMode.fromStored(prefs.netMode)
+            .nextIn(NetMode.cycle(prefs.netCycle))
+        show(getString(R.string.msg_network_switching, target.description, next.title))
+        TileActions.cycleNetwork(this) { result, applied ->
+            when (result) {
+                is TileActions.Result.Done -> {
+                    show(getString(R.string.msg_network_applied, target.label, applied?.title.orEmpty()))
                     refreshValues()
-                } else {
-                    show("Network failed: $error")
+                    Tiles.refreshAll(this)
                 }
+                is TileActions.Result.Failed -> show(
+                    getString(R.string.msg_network_failed, result.message),
+                )
             }
-        }.start()
+        }
     }
 
     private fun testRam() {
         if (!ShizukuBridge.granted()) {
-            show("Grant Shizuku access first")
+            show(getString(R.string.msg_grant_shizuku))
             return
         }
-        Thread {
-            val before = DeviceActions.freeRamBytes(this)
-            val result = DeviceActions.killBackground()
-            val after = DeviceActions.freeRamBytes(this)
-            runOnUiThread {
-                show(
-                    if (result.ok) {
-                        "Freed ${(after - before).coerceAtLeast(0) / 1_048_576} MB"
-                    } else {
-                        "Clear RAM failed: ${result.output}"
-                    },
-                )
-                refreshValues()
-            }
-        }.start()
+        TileActions.freeRam(this) { result, freedMb ->
+            show(
+                when (result) {
+                    is TileActions.Result.Done -> getString(R.string.msg_ram_freed, freedMb.toInt())
+                    is TileActions.Result.Failed ->
+                        getString(R.string.msg_ram_failed, result.message)
+                },
+            )
+            refreshValues()
+            Tiles.refreshAll(this)
+        }
     }
 
     private fun testCache() {
         if (!ShizukuBridge.granted()) {
-            show("Grant Shizuku access first")
+            show(getString(R.string.msg_grant_shizuku))
             return
         }
-        Thread {
-            val result = DeviceActions.trimCaches()
-            runOnUiThread {
-                if (result.ok) {
-                    cacheCleared = true
-                    cacheValue.text = "Cleared"
-                    show("App caches cleared")
+        TileActions.trimCaches(this) { result ->
+            cacheValue.text = getString(
+                if (result is TileActions.Result.Done) {
+                    R.string.state_trimmed
                 } else {
-                    show("Failed: ${result.output}")
-                }
-            }
-        }.start()
+                    R.string.state_tap_to_clear
+                },
+            )
+            show(
+                when (result) {
+                    is TileActions.Result.Done -> getString(R.string.msg_cache_cleared)
+                    is TileActions.Result.Failed ->
+                        getString(R.string.msg_cache_failed, result.message)
+                },
+            )
+            Tiles.refreshAll(this)
+        }
     }
 
     private fun color(id: Int): Int = getColor(id)
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
+
+    private companion object {
+        const val MEGABYTE = 1_048_576L
+    }
 }

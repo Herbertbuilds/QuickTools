@@ -3,19 +3,33 @@ package dev.herbert.quicktools.core
 import android.content.Context
 
 class Prefs private constructor(context: Context) {
-    private val sp = context.applicationContext.getSharedPreferences("quicktools", Context.MODE_PRIVATE)
+    private val sp = context.applicationContext
+        .getSharedPreferences("quicktools", Context.MODE_PRIVATE)
 
     var caffeineOn: Boolean
         get() = sp.getBoolean("caffeine_on", false)
         set(value) {
-            sp.edit().putBoolean("caffeine_on", value).apply()
+            // Synchronous on purpose: the caffeine flag and the system timeout
+            // must never disagree, even if the process dies right after.
+            @Suppress("ApplySharedPref")
+            sp.edit().putBoolean("caffeine_on", value).commit()
         }
 
+    /**
+     * Timeout to restore when caffeine turns off. Stored synchronously with the
+     * system write: if this and the system setting disagree, the tile lies.
+     * `null` never happens; use [hasSavedTimeout] to tell "never set" apart.
+     */
     var savedTimeout: Int
-        get() = sp.getInt("saved_timeout", 60_000)
+        get() = sp.getInt("saved_timeout", Caffeine.DEFAULT_TIMEOUT_MS)
         set(value) {
-            sp.edit().putInt("saved_timeout", value).apply()
+            // Synchronous for the same reason as [caffeineOn].
+            @Suppress("ApplySharedPref")
+            sp.edit().putInt("saved_timeout", value).commit()
         }
+
+    val hasSavedTimeout: Boolean
+        get() = sp.contains("saved_timeout")
 
     var netMode: Int
         get() = sp.getInt("net_mode", NetMode.PREF_4G.ordinal)
