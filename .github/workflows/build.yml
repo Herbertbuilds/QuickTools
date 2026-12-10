@@ -16,10 +16,22 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: android-actions/setup-android@v3
-
+      # android-actions/setup-android installs `tools` and `platform-tools`, and
+      # `tools` no longer exists in Google's repository, so that action fails
+      # before Gradle ever runs. The runner already ships cmdline-tools; install
+      # only the two packages the build needs.
       - name: Install SDK 37
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          # `yes` dies with SIGPIPE once sdkmanager stops reading; that is not a
+          # failure, so keep pipefail out of these two pipelines only.
+          set +o pipefail
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+          set -o pipefail
+          test -d "$sdk/platforms/android-37.2"
 
       - uses: gradle/actions/setup-gradle@v4
 
