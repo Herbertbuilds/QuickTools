@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Edge-to-edge is enforced at targetSdk 35+, so statusBarColor /
+  navigationBarColor are intentionally absent: they are ignored there. The
+  window background carries the colour behind the bars, the light-bars flags
+  keep the (light) bar icons readable on it, and MainActivity pads the
+  scroll content by the insets.
+-->
 <resources>
     <style name="Theme.QuickTools" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowBackground">@color/background</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">@color/primary</item>
     </style>
 </resources>

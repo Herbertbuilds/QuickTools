@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -41,6 +42,17 @@ class MainActivity : Activity() {
     private lateinit var ramValue: TextView
     private lateinit var cacheValue: TextView
     private lateinit var messageView: TextView
+    private lateinit var scrollView: ScrollView
+    private lateinit var tilesPage: LinearLayout
+    private lateinit var permissionsPage: LinearLayout
+    private lateinit var tilesNav: NavItem
+    private lateinit var permissionsNav: NavItem
+
+    private class NavItem(
+        val view: LinearLayout,
+        val icon: ImageView,
+        val label: TextView,
+    )
 
     private val modeChips = mutableMapOf<NetMode, TextView>()
     private val targetChips = mutableMapOf<NetTarget, TextView>()
@@ -80,52 +92,256 @@ class MainActivity : Activity() {
     // ---- layout ----------------------------------------------------------
 
     private fun buildUi(): View {
+        // Outer column: fixed header, the scrolling tab pages, the shared
+        // message line, and the bottom nav pill pinned below them all.
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(color(R.color.bg))
-            setPadding(dp(20), dp(28), dp(20), dp(28))
+            setBackgroundColor(color(R.color.background))
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+                )
+                // Pad all four sides (landscape cutouts need the horizontal
+                // insets too): the top inset drops the header below the status
+                // bar and the bottom inset lifts the pill above the gesture
+                // bar. Insets keep travelling; nothing below pads for them.
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insets
+            }
         }
 
-        root.addView(TextView(this).apply {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(28), dp(20), 0)
+        }
+        header.addView(TextView(this).apply {
             text = getString(R.string.app_name)
-            setTextColor(color(R.color.text))
+            setTextColor(color(R.color.on_surface))
             textSize = 30f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            // Headline emphasis from the platform face instead of a named family.
+            setTypeface(Typeface.DEFAULT_BOLD)
         })
-
-        root.addView(TextView(this).apply {
+        header.addView(TextView(this).apply {
             text = getString(R.string.tagline)
-            setTextColor(color(R.color.muted))
+            setTextColor(color(R.color.on_surface_variant))
             textSize = 14f
-            setPadding(0, dp(4), 0, dp(24))
+            setPadding(0, dp(4), 0, dp(16))
         })
+        root.addView(header)
 
-        root.addView(permissionsCard(), cardParams())
-        root.addView(actionsCard(), cardParams())
-        root.addView(networkCard(), cardParams())
-        root.addView(hintCard(), cardParams())
+        // Both pages are built eagerly (refreshValues writes into views on both)
+        // and swapped by visibility from selectTab().
+        tilesPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(actionsCard(), cardParams())
+            addView(networkCard(), cardParams())
+            addView(hintCard(), cardParams())
+        }
+        permissionsPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(permissionsCard(), cardParams())
+            addView(aboutCard(), cardParams())
+        }
 
+        val pages = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(16))
+            addView(tilesPage)
+            addView(permissionsPage)
+        }
+
+        scrollView = ScrollView(this).apply {
+            isFillViewport = true
+            addView(pages)
+        }
+        root.addView(
+            scrollView,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            ),
+        )
+
+        // One message line shared by both tabs, so permission results are
+        // visible from the Permissions tab and tile results from Tiles.
         messageView = TextView(this).apply {
-            setTextColor(color(R.color.accent))
+            setTextColor(color(R.color.primary))
             textSize = 13f
-            setPadding(dp(4), dp(12), dp(4), 0)
+            minHeight = dp(20)
+            setPadding(dp(24), dp(4), dp(24), dp(4))
             // Announced by TalkBack when an action reports back.
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         root.addView(messageView)
 
-        return ScrollView(this).apply {
-            setBackgroundColor(color(R.color.bg))
-            isFillViewport = true
-            addView(root)
-            setOnApplyWindowInsetsListener { view, insets ->
-                val bars = insets.getInsets(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
-                )
-                view.setPadding(0, bars.top, 0, bars.bottom)
-                WindowInsets.CONSUMED
-            }
+        root.addView(navBar())
+
+        selectTab(permissions = false)
+        return root
+    }
+
+    // ---- pages -----------------------------------------------------------
+
+    private fun aboutCard(): LinearLayout {
+        val card = card()
+        card.addView(sectionLabel(R.string.section_about))
+
+        // App identity block: not a row, it does not go anywhere.
+        val identity = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(4), dp(14), dp(10))
         }
+        identity.addView(TextView(this).apply {
+            text = getString(R.string.app_name)
+            setTextColor(color(R.color.on_surface))
+            textSize = 16f
+            setTypeface(Typeface.DEFAULT_BOLD)
+        })
+        identity.addView(TextView(this).apply {
+            text = getString(R.string.about_subtitle, appVersionName())
+            setTextColor(color(R.color.on_surface_variant))
+            textSize = 12.5f
+            setPadding(0, dp(2), 0, 0)
+        })
+        card.addView(identity)
+
+        card.addView(
+            row(
+                title = getString(R.string.about_github),
+                subtitle = getString(R.string.about_github_subtitle),
+                trailing = getString(R.string.state_chevron),
+            ) { openUrl(GITHUB_URL) }.view,
+        )
+        card.addView(
+            row(
+                title = getString(R.string.about_email),
+                subtitle = getString(R.string.about_email_subtitle),
+                trailing = getString(R.string.state_chevron),
+            ) { openEmail() }.view,
+        )
+
+        card.addView(caption(getString(R.string.about_note)))
+        return card
+    }
+
+    private fun appVersionName(): String = runCatching {
+        packageManager.getPackageInfo(packageName, 0).versionName
+    }.getOrNull().orEmpty()
+
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: Exception) {
+            show(getString(R.string.msg_no_app_for_link))
+        }
+    }
+
+    private fun openEmail() {
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(EMAIL_ADDRESS))
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            show(getString(R.string.msg_no_app_for_link))
+        }
+    }
+
+    // ---- bottom nav pill -------------------------------------------------
+
+    private fun navBar(): View {
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(32).toFloat()
+                setColor(color(R.color.surface_container_high))
+                setStroke(dp(1), color(R.color.outline))
+            }
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+        }
+
+        tilesNav = navItem(R.drawable.ic_nav_tiles, R.string.tab_tiles) {
+            selectTab(permissions = false)
+        }
+        permissionsNav = navItem(R.drawable.ic_nav_permissions, R.string.tab_permissions) {
+            selectTab(permissions = true)
+        }
+        // Fixed-width items (not weights) so the pill wraps its content and
+        // sits as a small floating pill in the middle of the bar, instead of
+        // stretching edge to edge.
+        val itemParams = LinearLayout.LayoutParams(dp(104), ViewGroup.LayoutParams.WRAP_CONTENT)
+        pill.addView(tilesNav.view, itemParams)
+        pill.addView(permissionsNav.view, LinearLayout.LayoutParams(dp(104), ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(20), dp(4), dp(20), dp(12))
+            addView(pill, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+    }
+
+    private fun navItem(iconRes: Int, labelRes: Int, onClick: () -> Unit): NavItem {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(iconRes)
+            layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
+            contentDescription = null
+        }
+        val label = TextView(this).apply {
+            text = getString(labelRes)
+            textSize = 12f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, 0)
+        }
+        container.addView(icon)
+        container.addView(label)
+        return NavItem(container, icon, label)
+    }
+
+    private fun selectTab(permissions: Boolean) {
+        tilesPage.visibility = if (permissions) View.GONE else View.VISIBLE
+        permissionsPage.visibility = if (permissions) View.VISIBLE else View.GONE
+        if (::scrollView.isInitialized) scrollView.scrollTo(0, 0)
+        styleNavItem(tilesNav, selected = !permissions)
+        styleNavItem(permissionsNav, selected = permissions)
+    }
+
+    private fun styleNavItem(item: NavItem, selected: Boolean) {
+        item.view.background = navItemRipple(selected)
+        val tint = color(if (selected) R.color.primary else R.color.on_surface_variant)
+        item.icon.setColorFilter(tint)
+        item.label.setTextColor(tint)
+        item.view.isSelected = selected
+        // TalkBack announces the tab state, not just the label.
+        item.view.stateDescription =
+            getString(if (selected) R.string.state_selected else R.string.state_not_selected)
+    }
+
+    /** Selected tab fills with primary at 20% alpha, like a selected chip. */
+    private fun navItemRipple(selected: Boolean): RippleDrawable {
+        val radius = dp(26).toFloat()
+        val primary = color(R.color.primary)
+        val content = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(if (selected) (primary and 0x00FFFFFF) or 0x33000000 else 0x00000000)
+        }
+        val mask = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(0xFFFFFFFF.toInt())
+        }
+        return RippleDrawable(ColorStateList.valueOf(rippleColor()), content, mask)
     }
 
     private fun permissionsCard(): LinearLayout {
@@ -245,7 +461,7 @@ class MainActivity : Activity() {
         card.addView(sectionLabel(R.string.section_tiles))
         card.addView(TextView(this).apply {
             text = getString(R.string.tiles_hint)
-            setTextColor(color(R.color.muted))
+            setTextColor(color(R.color.on_surface_variant))
             textSize = 14f
             setLineSpacing(dp(3).toFloat(), 1f)
             setPadding(dp(14), dp(2), dp(14), dp(12))
@@ -288,13 +504,13 @@ class MainActivity : Activity() {
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(TextView(this).apply {
             text = title
-            setTextColor(color(R.color.text))
+            setTextColor(color(R.color.on_surface))
             textSize = 16f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTypeface(Typeface.DEFAULT_BOLD)
         })
         val subtitleView = TextView(this).apply {
             text = subtitle
-            setTextColor(color(R.color.muted))
+            setTextColor(color(R.color.on_surface_variant))
             textSize = 12.5f
             setPadding(0, dp(2), 0, 0)
         }
@@ -306,9 +522,9 @@ class MainActivity : Activity() {
 
         val value = TextView(this).apply {
             text = trailing
-            setTextColor(color(R.color.accent))
+            setTextColor(color(R.color.primary))
             textSize = 14f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTypeface(Typeface.DEFAULT_BOLD)
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setPadding(dp(12), 0, 0, 0)
         }
@@ -335,10 +551,14 @@ class MainActivity : Activity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
+        // Outlined-card treatment: surface-container fill plus a 1 dp outline, so
+        // cards stay defined against the background without elevation shadows.
+        // The 20 dp corner matches the row ripple radius (20 - 6 dp padding = 14).
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(20).toFloat()
-            setColor(color(R.color.surface))
+            setColor(color(R.color.surface_container_low))
+            setStroke(dp(1), color(R.color.outline))
         }
         setPadding(dp(6), dp(4), dp(6), dp(6))
     }
@@ -350,10 +570,10 @@ class MainActivity : Activity() {
 
     private fun sectionLabel(resId: Int) = TextView(this).apply {
         text = getString(resId).uppercase(Locale.getDefault())
-        setTextColor(color(R.color.muted))
+        setTextColor(color(R.color.on_surface_variant))
         textSize = 12f
         letterSpacing = 0.1f
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setTypeface(Typeface.DEFAULT_BOLD)
         setPadding(dp(14), dp(12), dp(14), dp(8))
     }
 
@@ -368,25 +588,27 @@ class MainActivity : Activity() {
             cornerRadius = radius.toFloat()
             setColor(0xFFFFFFFF.toInt())
         }
-        return RippleDrawable(ColorStateList.valueOf(0x26FFFFFF), content, mask)
+        // Theme highlight colour, not a hardcoded alpha, so feedback tracks the
+        // platform theme the window is wearing.
+        return RippleDrawable(ColorStateList.valueOf(rippleColor()), content, mask)
     }
 
     private fun caption(text: String) = TextView(this).apply {
         this.text = text
-        setTextColor(color(R.color.muted))
+        setTextColor(color(R.color.on_surface_variant))
         textSize = 12.5f
         setPadding(dp(14), dp(2), dp(14), dp(8))
     }
 
     private fun chip(text: String) = TextView(this).apply {
         this.text = text
-        setTextColor(color(R.color.muted))
+        setTextColor(color(R.color.on_surface_variant))
         textSize = 13f
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setTypeface(Typeface.DEFAULT_BOLD)
         gravity = Gravity.CENTER
         // Vertical padding reaches the 48 dp touch target the guidelines ask for.
         setPadding(dp(4), dp(15), dp(4), dp(15))
-        background = chipBackground(false)
+        background = chipRipple(false)
         isClickable = true
         isFocusable = true
     }
@@ -403,8 +625,37 @@ class MainActivity : Activity() {
     private fun chipBackground(selected: Boolean) = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(12).toFloat()
-        setColor(if (selected) 0x33FFC24B else color(R.color.surface_high))
-        setStroke(dp(1), if (selected) color(R.color.accent) else 0x1FFFFFFF)
+        // Selected fill is primary at 20% alpha, derived from the role colour
+        // instead of a second hardcoded copy of it. Unselected is surface + outline.
+        val primary = color(R.color.primary)
+        setColor(if (selected) (primary and 0x00FFFFFF) or 0x33000000 else color(R.color.surface_container_high))
+        setStroke(dp(1), if (selected) primary else color(R.color.outline))
+    }
+
+    /** Bounded ripple inside the chip corners, tinted from the theme. */
+    private fun chipRipple(selected: Boolean): RippleDrawable {
+        val mask = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(12).toFloat()
+            setColor(0xFFFFFFFF.toInt())
+        }
+        return RippleDrawable(
+            ColorStateList.valueOf(rippleColor()),
+            chipBackground(selected),
+            mask,
+        )
+    }
+
+    /**
+     * Ripple tint derived from the primary role colour at 25% alpha. The theme's
+     * colorControlHighlight resolves (near-)invisible under the platform dark
+     * Material theme on device — presses on rows/chips showed no feedback at
+     * all — so the ripple carries the app's accent instead, matching the
+     * selected chip/nav-pill fill.
+     */
+    private fun rippleColor(): Int {
+        val primary = color(R.color.primary)
+        return (primary and 0x00FFFFFF) or 0x40000000
     }
 
     // ---- state -----------------------------------------------------------
@@ -424,7 +675,7 @@ class MainActivity : Activity() {
                 when {
                     granted -> R.color.ok
                     running -> R.color.warn
-                    else -> R.color.bad
+                    else -> R.color.error
                 },
             ),
         )
@@ -456,9 +707,11 @@ class MainActivity : Activity() {
     }
 
     private fun styleChip(chip: TextView, selected: Boolean) {
-        chip.background = chipBackground(selected)
-        chip.setTextColor(color(if (selected) R.color.accent else R.color.muted))
+        chip.background = chipRipple(selected)
+        chip.setTextColor(color(if (selected) R.color.primary else R.color.on_surface_variant))
         chip.isSelected = selected
+        // TalkBack announces the toggle/single-select state, not just the label.
+        chip.stateDescription = getString(if (selected) R.string.state_selected else R.string.state_not_selected)
     }
 
     private fun toggleMode(mode: NetMode) {
@@ -627,5 +880,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val MEGABYTE = 1_048_576L
+        const val GITHUB_URL = "https://github.com/Herbertbuilds"
+        const val EMAIL_ADDRESS = "Herbertbuilds@gmail.com"
     }
 }

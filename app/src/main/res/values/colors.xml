@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  QuickTools palette. The first block is the original names, kept so existing
+  code keeps working; the second block gives the same colours their Material 3
+  role names. New code should reference the role names.
+-->
 <resources>
     <color name="bg">#0B0F16</color>
     <color name="surface">#151C27</color>
@@ -9,4 +14,15 @@
     <color name="ok">#63D297</color>
     <color name="warn">#FFB020</color>
     <color name="bad">#FF7A7A</color>
+
+    <!-- Material 3 roles (dark scheme is the app's only scheme). -->
+    <color name="background">#0B0F16</color>
+    <color name="surface_container_low">#151C27</color>
+    <color name="surface_container_high">#1C2532</color>
+    <color name="on_surface">#E9EEF6</color>
+    <color name="on_surface_variant">#93A1B5</color>
+    <color name="primary">#FFC24B</color>
+    <color name="on_primary">#1A1200</color>
+    <color name="outline">#2E3B4F</color>
+    <color name="error">#FF7A7A</color>
 </resources>

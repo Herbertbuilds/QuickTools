@@ -8,6 +8,18 @@
     <string name="section_try">Try it</string>
     <string name="section_network">Network tile</string>
     <string name="section_tiles">Tiles</string>
+    <string name="section_about">About</string>
+
+    <string name="tab_tiles">Tiles</string>
+    <string name="tab_permissions">Permissions</string>
+
+    <string name="about_subtitle">Version %1$s · MIT licence</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_github_subtitle">github.com/Herbertbuilds</string>
+    <string name="about_email">Email</string>
+    <string name="about_email_subtitle">Herbertbuilds@gmail.com</string>
+    <string name="about_note">No network access, no tracking, no ads.</string>
+    <string name="msg_no_app_for_link">No app can open this link</string>
 
     <string name="shizuku_title">Shizuku</string>
     <string name="shizuku_subtitle">Powers network, RAM and cache actions</string>
@@ -37,6 +49,8 @@
     <string name="state_not_allowed">Not allowed</string>
     <string name="state_on">On</string>
     <string name="state_off">Off</string>
+    <string name="state_selected">Selected</string>
+    <string name="state_not_selected">Not selected</string>
     <string name="state_tap_to_clear">Tap to clear</string>
     <string name="state_trimmed">Trimmed</string>
     <string name="state_working">Working…</string>
